@@ -1,0 +1,51 @@
+# idle-terminal
+
+[English](README.md) · **[브라우저에서 바로 보기](https://pages.euiyun.com/idle-terminal/ko/)**
+
+켜놓기만 해도 흐뭇해지는 터미널. AI 에이전트들이 끝없이 무언가를 개발하는 것처럼 보이는 TUI 프로그램입니다.
+
+모든 화면은 로컬에서 절차적으로 생성한 **연출**입니다. LLM API 호출, 네트워크 접속, 파일 읽기·쓰기가 없습니다.
+
+```bash
+go install github.com/geniuskey/idle-terminal@latest   # 또는 저장소에서 go build
+idle-terminal            # 전 단계를 도는 자동 투어
+idle-terminal -level 5   # 바로 특이점으로
+idle-terminal -awake     # 화면이 꺼지지 않게 (macOS)
+```
+
+## 난이도
+
+| 키 | 단계 | 화면 |
+|---|---|---|
+| `1` | 솔로 에이전트 | Claude Code, Codex, OpenCode, agy 중 하나가 전체 화면으로 작업 |
+| `2` | 멀티 에이전트 | tmux 분할: 에이전트 2~3개 + 빌드·테스트·htop·학습 곡선 등 |
+| `3` | herdr 군단 | 사이드바에 스페이스 6~8개, 주의가 필요한 에이전트로 자동 이동 |
+| `4` | 오케스트레이션 | 지휘 에이전트, 작업 그래프, 워커 12명, 메시지 버스 |
+| `5` | 특이점 | 에이전트 수천 개의 관제실, 에이전트 월, 코드 폭포를 순환 |
+
+## 키
+
+`1`-`5` 단계 고정 · `a` 자동 투어 · `n` 다음 장면 · `+`/`-` 속도 · `space` 일시 정지 · `l` 한/영 · `?` 도움말 · `q` 종료
+
+## 옵션
+
+`-level 0-5` · `-lang ko|en` · `-speed 0.2-8` · `-fps 2-60` · `-color auto|true|256` · `-awake` · `-snapshot 160x45`
+
+창 크기를 바꾸면 대화 내용이 다시 줄바꿈되고, 좁아지면 패널 수가 줄어듭니다. 160x45 이상을 권장합니다.
+
+## 구조
+
+| 파일 | 역할 |
+|---|---|
+| `screen.go` | 셀 버퍼, 바뀐 칸만 출력하는 렌더러 |
+| `content.go`, `codegen.go` | 가상 프로젝트 36개, 문장 템플릿, 11개 언어 코드 생성과 구문 강조 |
+| `agent.go` | 에이전트 한 명의 작업 흐름 (지시 → 탐색 → 수정 → 실패 → 재수정 → PR) |
+| `skins.go` | CLI별 화면 |
+| `widgets.go` | 보조 패널 |
+| `scenes.go` | 단계별 장면 |
+| `main.go`, `web.go` | 터미널용, 브라우저(WebAssembly)용 진입점 |
+| `web/` | 웹사이트. `go run web/build.go`로 `dist/`에 생성, 문구는 `web/i18n.json` |
+
+프로젝트를 추가하려면 `content.go`의 `projects`에 한 줄을 넣으면 됩니다.
+
+`go test .`는 단계별로 사흘치 가상 시간을 돌려 크래시와 메모리 증가를 검사합니다 (약 20초).

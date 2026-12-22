@@ -1,0 +1,41 @@
+# idle-terminal
+
+[한국어](README.ko.md) · **[Watch it live in your browser](https://pages.euiyun.com/idle-terminal/)**
+
+Look busy at inhuman scale. A terminal full of AI agents that plan, code, test and merge software that does not exist, for as long as you leave it on.
+
+![idle-terminal](web/static/og.png)
+
+Everything on screen is **simulated** locally. It calls no LLM, opens no network connection and touches no files.
+
+```bash
+go install github.com/geniuskey/idle-terminal@latest
+
+idle-terminal            # tours every level
+idle-terminal -lang en   # prompts and replies in English (default: Korean)
+idle-terminal -level 5   # straight to the singularity
+idle-terminal -awake     # keep the display on (macOS)
+```
+
+| Key | Level | On screen |
+|---|---|---|
+| `1` | Solo agent | Claude Code, Codex, OpenCode or agy at work, full screen |
+| `2` | Multi agent | tmux panes: agents next to builds, tests, htop, training curves |
+| `3` | Herdr swarm | 6-8 projects in a sidebar; jumps to agents that need attention |
+| `4` | Orchestration | a lead agent, a task graph, 12 workers and a message bus |
+| `5` | Singularity | mission control for thousands of agents |
+
+`a` auto tour · `n` next scene · `+`/`-` speed · `space` pause · `l` language · `?` help · `q` quit
+
+Options: `-level 0-5` `-lang ko|en` `-speed 0.2-8` `-fps 2-60` `-color auto|true|256` `-awake` `-snapshot 160x45`
+
+## Development
+
+```bash
+go test .               # includes 3 simulated days per mode, about 20 s
+go run web/build.go     # builds the website into dist/
+```
+
+The website runs the same Go code as WebAssembly. Its text lives in `web/i18n.json`; every push to `main` tests and deploys it.
+
+A fan project, not affiliated with Anthropic, OpenAI, Google, OpenCode or Herdr.

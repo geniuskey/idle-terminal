@@ -1,0 +1,94 @@
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(jetbrains-mono.woff2) format("woff2");font-weight:100 800;font-display:swap}
+:root{--ink:#14120f;--screen:#101218;--pad:clamp(16px,3.2vw,48px);--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+--sans:Archivo,"Apple SD Gothic Neo","Malgun Gothic","Hiragino Sans","Yu Gothic UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--bg:#ff7a59}
+/* The page heats up with the level on screen. */
+[data-level="1"]{--bg:#cfe6d2}[data-level="2"]{--bg:#f4e04d}[data-level="3"]{--bg:#ffb03a}[data-level="4"]{--bg:#ff7a59}[data-level="5"]{--bg:#b18cff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+.lang a,.suggest a,body{font-family:var(--sans)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.5 var(--sans);transition:background-color .7s}
+:lang(ko),:lang(ja) h1{word-break:keep-all}
+/* Han characters must come from a font for the page's own language */
+:lang(ja){--sans:Archivo,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif}
+:lang(zh-Hans){--sans:Archivo,"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif}
+h1,h2,p,dl,dd,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+h1,h2,.num,.facts dt{font-weight:850;font-stretch:118%;line-height:1;letter-spacing:-.03em;text-wrap:balance}
+:lang(ja) h1,:lang(zh-Hans) h1,:lang(ko) h1,:lang(ja) h2,:lang(zh-Hans) h2,:lang(ko) h2{line-height:1.12}
+a{color:inherit;text-underline-offset:.2em}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.skip{position:absolute;left:-999px;background:var(--ink);color:#fff;padding:10px 16px;z-index:20}.skip:focus{left:8px;top:8px}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px var(--pad)}
+.logo{font:700 17px var(--mono);text-decoration:none}
+nav{display:flex;gap:24px;align-items:center;font-size:16px}
+nav>a,.lang summary{padding:8px 0}
+.lang{position:relative}.lang summary{cursor:pointer}
+.lang ul{position:absolute;right:0;top:100%;z-index:15;background:var(--ink);color:#fff;padding:8px;min-width:160px}
+.lang li a{display:block;padding:8px 12px;text-decoration:none}.lang li a:hover,.lang li a[aria-current]{background:#fff;color:var(--ink)}
+.lang li a:focus-visible{outline-color:#fff;outline-offset:-3px}
+.suggest{padding:0 var(--pad) 8px;font-size:16px}.suggest a{font-weight:700}
+.hero{padding:clamp(12px,2vw,28px) var(--pad) 0}
+.hero h1{font-size:clamp(36px,5.9vw,112px)}
+.intro{display:flex;flex-wrap:wrap;gap:20px 48px;align-items:end;justify-content:space-between;margin:clamp(18px,2.4vw,34px) 0}
+.intro p{max-width:34em;font-size:clamp(18px,1.5vw,22px);text-wrap:pretty}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-block;padding:13px 22px;border:2px solid var(--ink);font-weight:700;text-decoration:none;white-space:nowrap}
+.btn.solid{background:var(--ink);color:#fff}.btn:hover{background:#fff;color:var(--ink)}
+.term{position:relative;background:var(--screen);color:#cfd3dc;margin:0 auto;display:flex;flex-direction:column;min-width:min(280px,100%);max-width:100%}
+.term :focus-visible{outline-color:#fff;outline-offset:-3px}
+#hero{height:min(76vh,860px);min-height:360px}
+.bar{display:flex;gap:4px;align-items:center;font:500 13px var(--mono);background:#1b1e27}
+.bar .size{flex:1;padding-left:12px;color:#9aa0ae;white-space:nowrap}
+.bar button{padding:9px 12px}.bar button:hover{background:#fff;color:var(--ink)}
+.screen{flex:1;min-height:0;position:relative;overflow:hidden;cursor:default;margin:6px}
+canvas{position:absolute;left:0;top:0;display:block}
+.status{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font:500 15px/1.6 var(--mono)}
+.dial{display:grid;grid-template-columns:repeat(5,1fr);background:#1b1e27;padding-right:26px}
+.dial button{padding:11px 12px;text-align:left;font-size:15px;line-height:1.25;display:flex;gap:9px;min-width:0}
+.dial b{font-family:var(--mono)}.dial button:hover{background:#2b303d}
+.dial [aria-pressed=true]{background:var(--bg);color:var(--ink);transition:background-color .7s}
+.grip{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,#cfd3dc 50% 57%,transparent 57% 68%,#cfd3dc 68% 75%,transparent 75%)}
+.climb{padding:clamp(36px,6vw,80px) 0;font-size:clamp(20px,2vw,28px);font-weight:700}
+.climbing{display:grid;grid-template-columns:minmax(260px,1fr) minmax(0,2.3fr);gap:0 clamp(24px,4vw,64px);padding:0 var(--pad)}
+.stage{grid-column:2;grid-row:1;position:sticky;top:5vh;height:90vh}
+#stage{height:100%}
+.steps{grid-column:1;grid-row:1}
+.steps li{min-height:100vh;display:flex;align-items:center}
+.num{display:block;font-size:clamp(110px,15vw,240px);line-height:.8;margin-left:-.05em}
+.steps h2{font-size:clamp(28px,2.7vw,46px);margin:28px 0 14px;overflow-wrap:break-word;hyphens:auto}
+.steps p{font-size:clamp(18px,1.4vw,21px);max-width:24em;text-wrap:pretty}
+.facts,.install{padding:clamp(64px,10vw,150px) var(--pad)}
+.facts h2{font-size:clamp(34px,5.6vw,92px);margin-bottom:clamp(32px,5vw,72px)}
+.facts dl>div{display:grid;grid-template-columns:minmax(4.2em,1fr) 2fr;gap:24px;align-items:baseline;border-top:2px solid var(--ink);padding:18px 0}
+.facts dt{font-size:clamp(34px,5vw,80px);white-space:nowrap}
+.facts dd{font-size:clamp(18px,1.6vw,23px);max-width:32em;text-wrap:pretty}
+.install{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:56px clamp(32px,6vw,96px);padding-top:0}
+.install h2{font-size:clamp(28px,3.2vw,50px);margin-bottom:18px}
+.install>div>p{max-width:32em}
+.cmd{background:var(--screen);color:#e6e8ee;margin-top:24px;display:flex;align-items:stretch}
+.cmd pre{margin:0;padding:18px;overflow-x:auto;flex:1;min-width:0;font:500 15px/1.7 var(--mono)}.cmd code{font:inherit}
+.cmd button{padding:0 18px;background:#2b303d;font-weight:700}.cmd button:hover{background:#fff;color:var(--ink)}
+.keys>div{display:flex;gap:18px;align-items:center;padding:7px 0}.keys dt{min-width:190px;display:flex;gap:5px}
+.keys+p{margin-top:16px}
+kbd{font:600 15px/1 var(--mono);background:var(--ink);color:#fff;padding:8px 10px;min-width:32px;text-align:center}
+footer{background:var(--ink);color:#e9e5dd;padding:36px var(--pad);display:flex;flex-wrap:wrap;gap:16px 48px;justify-content:space-between;font-size:16px}
+footer p{max-width:46em}footer :focus-visible{outline-color:#fff}
+/* fullscreen, also used where the Fullscreen API is missing (iPhone) */
+.term.full{position:fixed!important;inset:0;z-index:30;width:auto!important;height:auto!important;max-width:none}
+.term.full .dial,.term.full .grip{display:none}
+.term.full .bar{position:absolute;right:0;top:0;z-index:1;transition:opacity .3s}.term.full .size{padding-right:12px}
+.term.full.quiet .bar{opacity:0}.term.full.quiet,.term.full.quiet *{cursor:none}
+body.locked{overflow:hidden}
+@media(max-width:820px){
+ .hero h1{font-size:clamp(36px,10.4vw,76px)}
+ #hero{height:62vh}
+ .dial button{justify-content:center;padding:13px 4px}.dial span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .climbing{display:block}
+ .stage{top:0;height:54vh;margin:0 calc(var(--pad)*-1);z-index:2}
+ .steps li{min-height:64vh;align-items:start;padding-top:36px}
+ .steps li:last-child{min-height:46vh}
+ .num{font-size:90px;float:left;margin-right:16px}.steps h2{margin:0 0 12px;min-height:72px;display:flex;align-items:center}.steps p{clear:both}
+ .facts dl>div{grid-template-columns:1fr;gap:8px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}

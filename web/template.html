@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="{{.L.Code}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.L.Title}}</title>
+<meta name="description" content="{{.L.Desc}}">
+<link rel="canonical" href="{{.Base}}{{.L.Path}}">
+{{range .All}}<link rel="alternate" hreflang="{{.Code}}" href="{{$.Base}}{{.Path}}">
+{{end}}<link rel="alternate" hreflang="x-default" href="{{.Base}}">
+<meta name="theme-color" content="#ff7a59">
+<link rel="icon" href="{{.Root}}favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="idle-terminal">
+<meta property="og:title" content="{{.L.Title}}">
+<meta property="og:description" content="{{.L.Desc}}">
+<meta property="og:url" content="{{.Base}}{{.L.Path}}">
+<meta property="og:image" content="{{.Base}}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="{{.L.OG}}">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{{.LD}}</script>
+<link rel="preload" href="{{.Root}}archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{.Root}}jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{.Root}}style.css?v={{.V}}">
+<script type="module" src="{{.Root}}term.js?v={{.V}}"></script>
+</head>
+<body data-level="4" data-root="{{.Root}}" data-v="{{.V}}">
+<a class="skip" href="#main">{{.L.Skip}}</a>
+<header>
+  <a class="logo" href="{{.Root}}{{.L.Path}}">idle-terminal</a>
+  <nav>
+    <details class="lang">
+      <summary aria-label="{{.L.Language}}: {{.L.Name}}">{{.L.Name}}</summary>
+      <ul>{{range .All}}<li><a href="{{$.Root}}{{.Path}}{{if and (eq .Path "") (eq $.Root "./")}}./{{end}}" hreflang="{{.Code}}" lang="{{.Code}}"{{if eq .Code $.L.Code}} aria-current="page"{{end}}>{{.Name}}</a></li>{{end}}</ul>
+    </details>
+    <a href="{{.Repo}}">GitHub</a>
+  </nav>
+</header>
+<main id="main">
+  <p class="suggest" hidden>{{.L.Also}} <a></a></p>
+  <section class="hero">
+    <h1>{{.L.H1}}</h1>
+    <div class="intro">
+      <p>{{.L.Sub}}</p>
+      <div class="cta"><button class="btn solid" data-full="hero">{{.L.Run}}</button><a class="btn" href="#install">{{.L.Install}}</a></div>
+    </div>
+    <div class="term" id="hero" data-start="4">
+      <div class="bar"><span class="size" aria-hidden="true"></span>
+        <button data-pause data-playing="{{.L.Pause}}" data-paused="{{.L.Play}}">{{.L.Pause}}</button>
+        <button data-full="hero">{{.L.Run}}</button></div>
+      <div class="screen" tabindex="0" role="img" aria-label="{{.L.Desc}}"><canvas></canvas><p class="status">{{.L.Loading}}</p></div>
+      <div class="dial" role="group" aria-label="{{.L.LevelsLabel}}">{{range $i, $x := .L.Levels}}<button data-level="{{inc $i}}"><b>{{inc $i}}</b><span>{{index $x 0}}</span></button>{{end}}</div>
+      <button class="grip" aria-label="{{.L.Resize}}" title="{{.L.Resize}}"></button>
+    </div>
+    <p class="climb">{{.L.Climb}}</p>
+  </section>
+
+  <section class="climbing">
+    <div class="stage"><div class="term" id="stage" data-start="1">
+      <div class="bar"><span class="size" aria-hidden="true"></span>
+        <button data-pause data-playing="{{.L.Pause}}" data-paused="{{.L.Play}}">{{.L.Pause}}</button>
+        <button data-full="stage">{{.L.Run}}</button></div>
+      <div class="screen" tabindex="0" role="img" aria-label="{{.L.Desc}}"><canvas></canvas><p class="status">{{.L.Loading}}</p></div>
+    </div></div>
+    <ol class="steps">{{range $i, $x := .L.Levels}}
+      <li data-step="{{inc $i}}"><div><span class="num" aria-hidden="true">{{inc $i}}</span><h2>{{index $x 0}}</h2><p>{{index $x 1}}</p></div></li>{{end}}
+    </ol>
+  </section>
+
+  <section class="facts" data-step="2">
+    <h2>{{.L.FactsH}}</h2>
+    <dl>{{range .L.Facts}}<div><dt>{{index . 0}}</dt><dd>{{index . 1}}</dd></div>{{end}}</dl>
+  </section>
+
+  <section class="install" id="install" data-step="1">
+    <div>
+      <h2>{{.L.InstH}}</h2>
+      <p>{{.L.InstP}}</p>
+      <div class="cmd"><pre><code>go install {{.Module}}@latest
+idle-terminal</code></pre><button data-copy="go install {{.Module}}@latest" data-done="{{.L.Copied}}">{{.L.Copy}}</button></div>
+    </div>
+    <div>
+      <h2>{{.L.KeysH}}</h2>
+      <dl class="keys">{{range $i, $k := .Keys}}<div><dt>{{range $k}}<kbd>{{.}}</kbd>{{end}}</dt><dd>{{index $.L.Keys $i}}</dd></div>{{end}}</dl>
+      <p>{{.L.KeysNote}}</p>
+    </div>
+  </section>
+</main>
+<footer><p>{{.L.Note}}</p><p><a href="{{.Repo}}">{{.L.Source}}</a></p></footer>
+<template id="failed">{{.L.Failed}}</template>
+</body>
+</html>
