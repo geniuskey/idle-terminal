@@ -43,7 +43,9 @@ idle-terminal -awake     # keep the display on (macOS)
 | `4` | Orchestration | a lead agent, a task graph, 12 workers and a message bus |
 | `5` | Singularity | mission control for thousands of agents |
 
-`a` auto tour · `n` next scene · `+`/`-` speed · `space` pause · `l` language · `?` help · `q` quit
+Every few minutes something happens to the whole screen for about a minute: a production outage, a merge storm or a release with a countdown. Every agent drops its task to deal with it, and logs, pods and charts follow along. Press `e` to start one yourself; each press brings the next kind.
+
+`a` auto tour · `n` next scene · `e` event · `+`/`-` speed · `space` pause · `l` language · `?` help · `q` quit
 
 Options: `-level 0-5` `-lang ko|en` `-speed 0.2-8` `-fps 2-60` `-color auto|true|256` `-awake` `-snapshot 160x45`
 

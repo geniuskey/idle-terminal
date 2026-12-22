@@ -12,6 +12,8 @@ import (
 type Scene interface {
 	Update(dt float64)
 	Draw(v View)
+	Project() *Project // where an event would strike
+	Rally()            // puts agents on World.Ev
 }
 
 var levelNames = [2][5]string{
@@ -40,6 +42,8 @@ type Solo struct{ a *Agent }
 
 func (s *Solo) Update(dt float64) { s.a.Update(dt) }
 func (s *Solo) Draw(v View)       { s.a.Draw(v.Sub(1, 0, v.W-2, v.H)) }
+func (s *Solo) Project() *Project { return s.a.P }
+func (s *Solo) Rally()            { s.a.join(s.a.W.Ev) }
 
 // ---------------------------------------------------------------- pane splitting
 
@@ -130,7 +134,7 @@ func newTmux(w *World) Scene {
 		a.warm(rf(5, 60))
 		s.panes = append(s.panes, Pane{A: a})
 	}
-	for _, x := range widgets(ri(1, 3)) {
+	for _, x := range widgets(w, ri(1, 3)) {
 		s.panes = append(s.panes, Pane{W: x})
 	}
 	return s
@@ -145,22 +149,36 @@ func (s *Tmux) Update(dt float64) {
 		s.focus = rand.IntN(len(s.panes))
 	}
 }
+func (s *Tmux) Project() *Project { return s.panes[0].A.P }
+func (s *Tmux) Rally() {
+	for _, p := range s.panes {
+		if p.A != nil {
+			p.A.join(s.w.Ev)
+		}
+	}
+}
 func (s *Tmux) Draw(v View) {
 	vs := split(v.Sub(0, 0, v.W, v.H-1), len(s.panes), s.variant)
 	s.focus = min(s.focus, len(vs)-1)
+	panes := s.panes
+	if s.w.Ev != nil && len(vs) > 1 { // over the first widget
+		i := slices.IndexFunc(panes, func(p Pane) bool { return p.A == nil })
+		panes = slices.Clone(panes)
+		panes[min(i, len(vs)-1)] = Pane{W: evPanel{s.w}}
+	}
 	for i, x := range vs {
 		c, t := fg(cFaint), fg(cDim)
 		if i == s.focus {
-			c, t = fg(cGreen), fg(cGreen).bold()
+			c, t = fg(s.w.Ev.tint(cGreen)), fg(s.w.Ev.tint(cGreen)).bold()
 		}
-		s.panes[i].Draw(x.Box(s.panes[i].Title(), c, t, false))
+		panes[i].Draw(x.Box(panes[i].Title(), c, t, false))
 	}
 	b := v.Sub(0, v.H-1, v.W, 1)
-	b.Fill(hex(0x2f8f4e))
+	b.Fill(s.w.Ev.tint(hex(0x2f8f4e)))
 	k := fg(hex(0x07140b))
 	x := b.Text(0, 0, "[agents] ", k.bold())
 	for i := range vs {
-		p := s.panes[i]
+		p := panes[i]
 		n := p.Title()
 		if p.A != nil {
 			n = skinCmd[p.A.Skin]
@@ -202,12 +220,44 @@ func newHerdr(w *World) Scene {
 		for range ri(1, 3) {
 			h.panes = append(h.panes, Pane{A: newWorker(w, h.p)})
 		}
-		for _, x := range widgets(ri(0, 2)) {
+		for _, x := range widgets(w, ri(0, 2)) {
 			h.panes = append(h.panes, Pane{W: x})
 		}
 		s.spaces = append(s.spaces, h)
 	}
 	return s
+}
+func (s *Herdr) Project() *Project { // the busiest space
+	best, most := s.spaces[0], 0
+	for _, h := range s.spaces {
+		n := 0
+		for _, p := range h.panes {
+			n += b2i(p.A != nil)
+		}
+		if n > most {
+			best, most = h, n
+		}
+	}
+	return best.p
+}
+func (s *Herdr) Rally() {
+	e := s.w.Ev
+	i := slices.IndexFunc(s.spaces, func(h *hspace) bool { return h.p == e.P })
+	if i < 0 { // the event started in another scene
+		i = 0
+		s.spaces[0].p = e.P
+		for _, p := range s.spaces[0].panes {
+			if p.A != nil {
+				p.A.P = e.P
+			}
+		}
+	}
+	s.cur, s.spaces[i].tab = i, 0
+	for _, p := range s.spaces[i].panes {
+		if p.A != nil {
+			p.A.join(e)
+		}
+	}
 }
 func (s *Herdr) Update(dt float64) {
 	s.t += dt
@@ -215,6 +265,9 @@ func (s *Herdr) Update(dt float64) {
 		for _, p := range h.panes {
 			p.Update(dt)
 		}
+	}
+	if s.w.Ev != nil {
+		return // nobody looks away now
 	}
 	if s.next -= dt; s.next < 0 {
 		s.next = rf(12, 30)
@@ -291,7 +344,11 @@ func (s *Herdr) Draw(v View) {
 			}
 			g, c := hGlyph(x.status(), s.t+float64(i)*.3)
 			b.Text(1, y, g, fg(c))
-			b.Text(3, y, cut(x.p.Name, b.W-4), fg(hText).bold())
+			nc := hText
+			if s.w.Ev != nil && s.w.Ev.P == x.p {
+				nc = s.w.Ev.phase().col
+			}
+			b.Text(3, y, cut(x.p.Name, b.W-4), fg(nc).bold())
 			br := "main"
 			if a := x.panes[0].A; a != nil {
 				br = a.Branch
@@ -334,13 +391,17 @@ func (s *Herdr) Draw(v View) {
 		x = top.Text(x, 0, "   "+t+"    ", st)
 	}
 	top.Text(x+1, 0, "+", fg(hDim))
-	vs := split(m.Sub(0, 1, m.W, m.H-1), len(h.panes), h.vari)
+	panes := h.panes
+	if s.w.Ev != nil && s.w.Ev.P == h.p {
+		panes = slices.Insert(slices.Clone(panes), 1, Pane{W: evPanel{s.w}})
+	}
+	vs := split(m.Sub(0, 1, m.W, m.H-1), len(panes), h.vari)
 	for i, x := range vs {
 		c := hDim
 		if i == 0 {
-			c = hBlue
+			c = s.w.Ev.tint(hBlue)
 		}
-		h.panes[(i+h.tab)%len(h.panes)].Draw(x.Box("", fg(c), fg(c), false))
+		panes[(i+h.tab)%len(panes)].Draw(x.Box("", fg(c), fg(c), false))
 	}
 }
 
@@ -360,10 +421,11 @@ type Dag struct {
 	t     float64
 }
 
-func newDag() *Dag { d := &Dag{n: ri(40, 400)}; d.reset(); return d }
-func (d *Dag) reset() {
+func newDag() *Dag    { d := &Dag{n: ri(40, 400)}; d.reset(); return d }
+func (d *Dag) reset() { d.start(&projects[rand.IntN(len(projects))]) }
+func (d *Dag) start(p *Project) {
 	d.n++
-	d.p = &projects[rand.IntN(len(projects))]
+	d.p = p
 	d.waves, d.rest = nil, 5
 	acts := []string{"plan", "design", "impl", "impl", "refactor", "test", "bench", "fuzz", "review", "docs"}
 	ids := 1
@@ -530,7 +592,11 @@ func busWidget(w *World, names func() (string, string)) Widget {
 		if w.Lang == 1 {
 			m = en
 		}
-		return []Line{ln(sp(stamp()+" ", fg(cFaint)), sp(a, fg(cCyan)), sp(" → ", fg(cDim)), sp(b, fg(cPurple))), ln(sp("  "+v.fill(pick(m)), fg(cWhite)))}, rf(.3, 1.6)
+		t, c := v.fill(pick(m)), cWhite
+		if s := w.busLine(); s != "" {
+			t, c = s, mix(w.Ev.phase().col, cWhite, .45)
+		}
+		return []Line{ln(sp(stamp()+" ", fg(cFaint)), sp(a, fg(cCyan)), sp(" → ", fg(cDim)), sp(b, fg(cPurple))), ln(sp("  "+t, fg(c)))}, rf(.3, 1.6)
 	}}
 }
 
@@ -557,6 +623,16 @@ func newOrch(w *World) Scene {
 	}
 	return s
 }
+func (s *Orch) Project() *Project { return s.dag.p }
+func (s *Orch) Rally() {
+	if s.dag.p != s.w.Ev.P { // the event started in another scene
+		s.dag.start(s.w.Ev.P)
+	}
+	for _, a := range append(s.workers, s.lead) {
+		a.P = s.dag.p
+		a.join(s.w.Ev)
+	}
+}
 func (s *Orch) Update(dt float64) {
 	s.t += dt
 	s.lead.Update(dt)
@@ -564,7 +640,7 @@ func (s *Orch) Update(dt float64) {
 		a.Update(dt)
 	}
 	s.bus.Update(dt)
-	if s.dag.Update(dt) {
+	if s.w.Ev == nil && s.dag.Update(dt) { // the mission waits during an event
 		for _, a := range append(s.workers, s.lead) {
 			a.P = s.dag.p
 		}
@@ -596,7 +672,7 @@ func (s *Orch) Draw(v View) {
 		if b.H < 16 {
 			dh = 0
 		} else {
-			s.dag.Draw(b.Sub(0, 0, b.W, dh).Box("task graph", fl, ti, true))
+			s.plan(b.Sub(0, 0, b.W, dh), fl, ti)
 		}
 		s.lead.Draw(b.Sub(0, dh, b.W, b.H-dh).Box("orchestrator", fg(cOrange), fg(cOrange).bold(), true))
 		return
@@ -607,7 +683,7 @@ func (s *Orch) Draw(v View) {
 	s.lead.Draw(b.Sub(0, 0, lw, b.H-bh).Box("orchestrator · "+s.dag.p.Name, fg(cOrange), fg(cOrange).bold(), true))
 	s.bus.Draw(b.Sub(0, b.H-bh, lw, bh).Box("message bus", fl, ti, true))
 	rv := b.Sub(lw, 0, b.W-lw, b.H)
-	s.dag.Draw(rv.Sub(0, 0, rv.W, dh).Box("task graph", fl, ti, true))
+	s.plan(rv.Sub(0, 0, rv.W, dh), fl, ti)
 	g := rv.Sub(0, dh, rv.W, rv.H-dh)
 	cols := clamp(g.W/42, 1, 4)
 	rows := clamp(g.H/10, 1, 4)
@@ -618,6 +694,17 @@ func (s *Orch) Draw(v View) {
 		cv := g.Sub(g.W*c/cols, g.H*r/rows, g.W*(c+1)/cols-g.W*c/cols, g.H*(r+1)/rows-g.H*r/rows)
 		drawCard(cv, a, (i+s.page*n)%len(s.workers)+1, s.t)
 	}
+}
+
+// plan draws the task graph, or the event while there is one.
+func (s *Orch) plan(v View, fl, ti Style) {
+	if s.w.Ev != nil {
+		c := s.w.Ev.phase().col
+		p := evPanel{s.w}
+		p.Draw(v.Box(p.Title(), fg(c), fg(c).bold(), true))
+		return
+	}
+	s.dag.Draw(v.Box("task graph", fl, ti, true))
 }
 
 func drawCard(cv View, a *Agent, id int, t float64) {
@@ -682,7 +769,7 @@ func newSing(w *World) Scene {
 	for range 400 {
 		s.tpsTick()
 	}
-	s.wid = append(widgets(4), newSolid(), newWafer(), newTrain())
+	s.wid = append(widgets(w, 4), newSolid(), newWafer(), newTrain())
 	for range 8 {
 		s.ed = append(s.ed, newEditor())
 	}
@@ -708,11 +795,24 @@ func (s *Sing) tpsTick() {
 	} else {
 		x = .5
 	}
-	s.tps = append(s.tps, min(.98, max(.15, x+rf(-.07, .07)+(.6-x)*.05)))
+	// throughput sinks during an outage and jumps once a release rolls out
+	bad := s.w.Ev.bad(EvOutage)
+	mid := .6 - bad*.5 + .32*b2f(s.w.Ev.at(EvRelease, 2))
+	s.tps = append(s.tps, min(.98, max(.15-bad*.12, x+rf(-.07, .07)+(mid-x)*(.05+bad*.05))))
 	if len(s.tps) > 1200 {
 		s.tps = append([]float64(nil), s.tps[600:]...)
 	}
 }
+func (s *Sing) Project() *Project { return s.dag.p }
+func (s *Sing) Rally() {
+	for _, a := range s.agents {
+		a.join(s.w.Ev)
+	}
+}
+
+// jammed: nothing gets merged while the conflicts are being sorted out.
+func (s *Sing) jammed() bool { return s.w.Ev.at(EvMerge, 0) && s.w.Ev.Phase < 2 }
+
 func (s *Sing) Update(dt float64) {
 	s.t += dt
 	for _, a := range s.agents {
@@ -740,10 +840,18 @@ func (s *Sing) Update(dt float64) {
 		s.tT = 0
 		s.tpsTick()
 	}
+	ev := s.w.Ev
+	hurt := max(ev.bad(EvOutage), ev.bad(EvMerge))
+	calm := ev != nil && ev.last()
 	for range int(dt*600) + 1 {
 		i := rand.IntN(len(s.cells))
 		s.cells[i] = 1
 		s.heat[i] = uint8([]int{0, 0, 0, 0, 0, 1, 1, 2, 3}[rand.IntN(9)])
+		if chance(hurt * .85) {
+			s.heat[i] = 3
+		} else if calm {
+			s.heat[i] = 0
+		}
 	}
 	k := math.Exp(-dt * .35)
 	for i := range s.cells {
@@ -751,17 +859,27 @@ func (s *Sing) Update(dt float64) {
 	}
 	for i := range s.merges {
 		if i < 4 {
-			s.merges[i].p += dt * s.merges[i].v
+			v := s.merges[i].v
+			if s.jammed() {
+				v = 0
+			} else if ev.at(EvMerge, 2) {
+				v *= 5
+			}
+			s.merges[i].p += dt * v
 		}
 	}
 	if s.merges[0].p >= 1.2 {
 		s.merges = append(s.merges[1:len(s.merges):len(s.merges)], newMerge())
 		st.PRs++
 	}
+	if ev != nil { // mission control, with a look at everyone fixing it
+		s.mode = b2i(ev.Kind != EvRelease && ev.Phase == 2)
+		return
+	}
 	if s.modeT -= dt; s.modeT < 0 {
 		s.modeT = rf(35, 60)
 		s.mode = (s.mode + 1) % 3
-		s.wid[rand.IntN(4)] = widgets(1)[0]
+		s.wid[rand.IntN(4)] = widgets(s.w, 1)[0]
 	}
 }
 
@@ -868,6 +986,9 @@ func (s *Sing) mergeQ(v View) {
 		} else if p > 0 {
 			g, c = "◐", cYellow
 		}
+		if p < 1 && s.jammed() && i < s.w.Ev.conflicts() {
+			g, c = "✗", cRed
+		}
 		v.Text(0, i, g, fg(c))
 		x := v.Text(2, i, fmt.Sprintf("#%-6d", m.pr), fg(cBlue))
 		f, e := bar(p, 8)
@@ -877,12 +998,21 @@ func (s *Sing) mergeQ(v View) {
 	}
 }
 
+// center picks the widget for the middle of mission control.
+func (s *Sing) center(k int) Widget {
+	if s.w.Ev != nil {
+		return evPanel{s.w}
+	}
+	return s.wid[k]
+}
+
 func (s *Sing) control(b View) {
-	fl, ti := fg(hex(0x3b3560)), fg(hex(0xb8a8ff)).bold()
+	fl, ti := fg(s.w.Ev.tint(hex(0x3b3560))), fg(s.w.Ev.tint(hex(0xb8a8ff))).bold()
 	if b.W < 110 {
 		t := b.H / 3
 		s.matrix(b.Sub(0, 0, b.W, t).Box("agent fleet", fl, ti, true))
-		s.wid[4].Draw(b.Sub(0, t, b.W/2, t).Box(s.wid[4].Title(), fl, ti, true))
+		x := s.center(4)
+		x.Draw(b.Sub(0, t, b.W/2, t).Box(x.Title(), fl, ti, true))
 		s.mergeQ(b.Sub(b.W/2, t, b.W-b.W/2, t).Box("merge train", fl, ti, true))
 		s.bus.Draw(b.Sub(0, 2*t, b.W, b.H-2*t).Box("message bus", fl, ti, true))
 		return
@@ -893,8 +1023,8 @@ func (s *Sing) control(b View) {
 	h2 := b.H * 30 / 100
 	s.matrix(b.Sub(0, 0, l, h1).Box("agent fleet · "+comma(int64(s.fleet)), fl, ti, true))
 	s.bus.Draw(b.Sub(0, h1, l, b.H-h1).Box("message bus", fl, ti, true))
-	k := 4 + int(s.t/18)%3
-	s.wid[k].Draw(b.Sub(l, 0, c, h1).Box(s.wid[k].Title(), fl, ti, true))
+	x := s.center(4 + int(s.t/18)%3)
+	x.Draw(b.Sub(l, 0, c, h1).Box(x.Title(), fl, ti, true))
 	s.dag.Draw(b.Sub(l, h1, c, h2).Box("strategic plan · "+s.dag.p.Desc, fl, ti, true))
 	cc := b.Sub(l, h1+h2, c, b.H-h1-h2)
 	s.ed[0].Draw(cc.Box(s.ed[0].Title(), fl, ti, true))

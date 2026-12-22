@@ -30,7 +30,7 @@ func head(s string, n int) string { // first n runes
 
 func outStyle(s string) Style {
 	switch {
-	case strings.Contains(s, "FAIL") || strings.Contains(s, "Failed") || strings.Contains(s, "ERROR") || strings.HasPrefix(s, "✗") || strings.Contains(s, "assertion") || strings.Contains(s, "1 failed"):
+	case strings.Contains(s, "FAIL") || strings.Contains(s, "Failed") || strings.Contains(s, "ERROR") || strings.HasPrefix(s, "✗") || strings.Contains(s, "assertion") || strings.Contains(s, "1 failed") || strings.HasPrefix(s, "CONFLICT") || strings.Contains(s, "CrashLoop"):
 		return fg(cRed)
 	case strings.HasPrefix(s, "PASS") || strings.HasPrefix(s, "ok") || strings.HasPrefix(s, "✓") || strings.Contains(s, " 0 failed") || strings.Contains(s, "faster") || strings.HasSuffix(s, "passed."):
 		return fg(hex(0x8fc79a))
@@ -351,12 +351,14 @@ func (a *Agent) openLines(s *Step, w int) (o []Line) {
 		block(ocPanel, ls)
 	case KTodo:
 		ls := []Line{ln(sp(" # Todos", fg(ocDim))), {}}
-		for i, t := range s.Todos {
-			g := "[ ] "
-			if i == 0 {
-				g = "[•] "
+		for _, t := range s.Todos {
+			g, c := "[ ] ", ocDim
+			if t.State == 1 {
+				g, c = "[•] ", hex(0xf5a742)
+			} else if t.State == 2 {
+				g = "[✓] "
 			}
-			ls = append(ls, ln(sp(" "+cut(g+strings.ReplaceAll(t.T, "`", ""), w-5), fg(map[bool]Color{true: hex(0xf5a742), false: ocDim}[i == 0]))))
+			ls = append(ls, ln(sp(" "+cut(g+strings.ReplaceAll(t.T, "`", ""), w-5), fg(c))))
 		}
 		block(ocPanel, ls)
 	case KTask:

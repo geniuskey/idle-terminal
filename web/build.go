@@ -51,7 +51,7 @@ func main() {
 	d.DisallowUnknownFields()
 	must(0, d.Decode(&all))
 	for _, l := range all {
-		if len(l.Levels) != 5 || len(l.Facts) != 4 || len(l.Keys) != 7 || l.Failed == "" || l.Also == "" || strings.Count(l.Direct, "{}") != 1 || l.Unsigned == "" || l.WithGo == "" {
+		if len(l.Levels) != 5 || len(l.Facts) != 4 || len(l.Keys) != 8 || l.Failed == "" || l.Also == "" || strings.Count(l.Direct, "{}") != 1 || l.Unsigned == "" || l.WithGo == "" {
 			log.Fatalf("i18n: %s is incomplete", l.Code)
 		}
 	}
@@ -98,7 +98,7 @@ func main() {
 				{"Windows PowerShell", "irm " + base + "install.ps1 | iex"},
 			},
 			"V":    fmt.Sprintf("%x", sum.Sum(nil))[:10],
-			"Keys": [][]string{{"1", "2", "3", "4", "5"}, {"a"}, {"n"}, {"+", "-"}, {"space"}, {"l"}, {"q"}},
+			"Keys": [][]string{{"1", "2", "3", "4", "5"}, {"a"}, {"n"}, {"e"}, {"+", "-"}, {"space"}, {"l"}, {"q"}},
 			"LD": map[string]any{
 				"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "idle-terminal", "url": base + l.Path,
 				"description": l.Desc, "inLanguage": l.Code, "image": base + "og.png", "applicationCategory": "EntertainmentApplication",

@@ -78,6 +78,9 @@ func TestRendererMatchesTerminal(t *testing.T) {
 				if i%120 == 100 {
 					a.Key('n')
 				}
+				if i%120 == 40 {
+					a.Key('e')
+				}
 				a.Tick(.05)
 				a.Draw(b)
 				e.write(t, r.Frame(b))
@@ -109,6 +112,96 @@ func TestSoak(t *testing.T) {
 			}
 			t.Logf("%+v", a.W.Stats)
 		})
+	}
+}
+
+// Every kind of event must play through on every level and hand the agents back.
+func TestEventsRunTheirCourse(t *testing.T) {
+	for level := 1; level <= 5; level++ {
+		for k := range evKinds {
+			t.Run(fmt.Sprintf("%d-%d", level, k), func(t *testing.T) {
+				t.Parallel()
+				a := newApp(level, level%2, 1)
+				a.evNext = k
+				a.Key('e')
+				e := a.W.Ev
+				if e == nil || e.Kind != k {
+					t.Fatalf("got event %+v, want kind %d", e, k)
+				}
+				seen := map[int]bool{}
+				for i := 0; a.W.Ev == e; i++ {
+					if i > 2000 {
+						t.Fatalf("still in phase %d after %.0f s", e.Phase, e.T)
+					}
+					seen[e.Phase] = true
+					if i == 150 { // the event follows into a new scene
+						a.Key('n')
+						if a.W.Ev != e {
+							t.Fatal("a new scene ended the event")
+						}
+					}
+					if i%7 == 0 {
+						a.Draw(newBuf(ri(1, 260), ri(1, 80)))
+					}
+					a.Tick(.1)
+				}
+				if len(seen) != len(e.def().phases) {
+					t.Errorf("saw %d of %d phases", len(seen), len(e.def().phases))
+				}
+				if a.W.Ev != nil {
+					t.Fatal("another event started right away")
+				}
+				for range 200 {
+					a.Tick(.1)
+				}
+				for _, x := range agentsOf(a.scene) {
+					if x.ev != nil {
+						t.Errorf("%s is still on duty", x.Task)
+					}
+				}
+			})
+		}
+	}
+}
+
+func agentsOf(s Scene) (o []*Agent) {
+	add := func(ps []Pane) {
+		for _, p := range ps {
+			if p.A != nil {
+				o = append(o, p.A)
+			}
+		}
+	}
+	switch s := s.(type) {
+	case *Solo:
+		o = append(o, s.a)
+	case *Tmux:
+		add(s.panes)
+	case *Herdr:
+		for _, h := range s.spaces {
+			add(h.panes)
+		}
+	case *Orch:
+		o = append(append(o, s.workers...), s.lead)
+	case *Sing:
+		o = append(o, s.agents...)
+	}
+	return
+}
+
+// Events also start on their own, and the tour goes on afterwards.
+func TestEventsStartOnTheirOwn(t *testing.T) {
+	a := newApp(0, 0, 1)
+	kinds, levels := map[EvKind]bool{}, map[int]bool{}
+	for range 3600 * 5 {
+		a.Tick(.2)
+		levels[a.Level] = true
+		if a.W.Ev != nil {
+			kinds[a.W.Ev.Kind] = true
+		}
+	}
+	if len(kinds) != int(evKinds) || len(levels) != 5 {
+		t.Fatalf("one hour showed events %v on levels %v", kinds, levels)
 	}
 }
 
@@ -144,6 +237,24 @@ func TestTemplatesAreFilled(t *testing.T) {
 		c, ok := codeTs[p.Lang]
 		if _, ok2 := langs[p.Lang]; !ok || !ok2 {
 			t.Fatalf("%s: unknown language %q", p.Name, p.Lang)
+		}
+		for k := range evKinds {
+			e := newEvent(k, p)
+			for l := range 2 {
+				var ev []string
+				ev = append(ev, e.def().prompt[l]...)
+				for _, ph := range e.def().phases {
+					if len(ph.say[l]) == 0 || len(ph.bus[l]) == 0 || ph.name[l] == "" {
+						t.Fatalf("event %d: a phase has no text", k)
+					}
+					ev = append(append(ev, ph.say[l]...), ph.bus[l]...)
+				}
+				for _, s := range ev {
+					if g := e.fill(s); slot.MatchString(g) || strings.ContainsAny(g, "{}") {
+						t.Errorf("event %d: unfilled slot in %q", k, g)
+					}
+				}
+			}
 		}
 		for _, s := range append(append(append(append([]string{}, all...), c.heads...), c.stmts...), c.tails...) {
 			if g := newVocab(p, pick(p.Nouns)).fill(s); slot.MatchString(allowed.ReplaceAllString(g, "")) {

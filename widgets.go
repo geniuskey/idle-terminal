@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"time"
 )
@@ -116,7 +117,7 @@ func (l *LogPane) Draw(v View) {
 
 func stamp() string { return time.Now().Format("15:04:05") }
 
-func newBuildLog() Widget {
+func newBuildLog(world *World) Widget {
 	p := &projects[rand.IntN(len(projects))]
 	i, total := 0, ri(180, 900)
 	return &LogPane{name: "build · " + p.Name, next: func() ([]Line, float64) {
@@ -124,6 +125,11 @@ func newBuildLog() Widget {
 		if i == 0 {
 			i++
 			return []Line{ln(sp("$ ", fg(cGreen).bold()), sp(p.info().Build, fg(cWhite)))}, .8
+		}
+		if e := world.Ev; chance(e.bad(EvMerge) * .3) {
+			return []Line{ln(sp("error", fg(cRed).bold()), sp(": merge conflict marker", fg(cWhite))), ln(sp("  --> "+pick(e.jobs).file+":"+fmt.Sprint(ri(4, 900)), fg(cBlue)))}, .3
+		} else if e.at(EvRelease, 0) && chance(.2) {
+			return []Line{ln(sp("Packaging ", fg(cPurple).bold()), sp(e.P.Name+" "+e.ver+" ", fg(cWhite)), sp(pick([]string{"linux/amd64", "linux/arm64", "darwin/arm64", "windows/amd64"}), fg(cDim)))}, .2
 		}
 		i += ri(1, 3)
 		if i >= total {
@@ -140,7 +146,7 @@ func newBuildLog() Widget {
 	}}
 }
 
-func newTestLog() Widget {
+func newTestLog(world *World) Widget {
 	p := &projects[rand.IntN(len(projects))]
 	first := true
 	n, pass := 0, 0
@@ -156,6 +162,9 @@ func newTestLog() Widget {
 			p = &projects[rand.IntN(len(projects))]
 			return []Line{{}, ln(sp(" PASS ", fg(hex(0x101010)).bg(cGreen).bold()), sp(fmt.Sprintf(" %d passed", n*7), fg(cGreen)), sp(" in "+rfs(1, 14)+"s, watching for changes…", fg(cDim))), {}}, rf(3, 6)
 		}
+		if e := world.Ev; chance(e.bad(EvMerge) * .3) {
+			return []Line{ln(sp(" ✗ ", fg(cRed)), sp(v.fill("$m keeps $O order"), fg(cRed)), sp(fmt.Sprintf("  broken by #%d", pick(e.jobs).pr), fg(cDim)))}, .3
+		}
 		if chance(.02) {
 			return []Line{ln(sp(" ✗ ", fg(cRed)), sp(v.fill("$m handles empty $O"), fg(cRed))), ln(sp("   ↻ retry 1 ", fg(cYellow)), sp("passed", fg(cGreen)))}, .5
 		}
@@ -163,7 +172,7 @@ func newTestLog() Widget {
 	}}
 }
 
-func newServerLog() Widget {
+func newServerLog(world *World) Widget {
 	p := &projects[rand.IntN(len(projects))]
 	return &LogPane{name: "logs · prod/" + p.Name, next: func() ([]Line, float64) {
 		v := newVocab(p, pick(p.Nouns))
@@ -174,6 +183,15 @@ func newServerLog() Widget {
 		} else if chance(.03) {
 			code, c = pick([]int{429, 404, 503}), cYellow
 		}
+		bad := world.Ev.bad(EvOutage)
+		if chance(bad * .75) {
+			code, c, lat = pick([]int{500, 502, 503, 503, 504}), cRed, ri(900, 5000)
+			if chance(.4) {
+				return []Line{ln(sp(stamp(), fg(cFaint)), sp(" ERROR ", fg(cRed).bold()), sp(world.Ev.fill(pick([]string{"{fn}: pool exhausted (512/512)", "upstream {proj}: deadline exceeded after 5000ms", "{proj}: connection reset by peer", "circuit breaker open for {proj}", "retry budget spent calling {fn}"})), fg(hex(0xffb3bd))))}, rf(.02, .12)
+			}
+		} else if world.Ev.at(EvOutage, 3) && chance(.15) {
+			return []Line{ln(sp(stamp(), fg(cFaint)), sp(" INFO ", fg(cGreen)), sp(world.Ev.fill(pick([]string{"{proj} {ver} ready, accepting traffic", "circuit breaker closed for {proj}", "replayed $b dropped requests"})), fg(cWhite)))}, .1
+		}
 		if chance(.12) {
 			return []Line{ln(sp(stamp(), fg(cFaint)), sp(" INFO ", fg(cBlue)), sp(v.fill("$m flushed $b $w in $n ms"), fg(cDim)))}, .1
 		}
@@ -181,11 +199,11 @@ func newServerLog() Widget {
 		if lat > 70 {
 			lc = cYellow
 		}
-		return []Line{ln(sp(stamp()+" ", fg(cFaint)), sp(pad(pick([]string{"GET", "GET", "POST", "PUT", "PATCH"}), 6), fg(cPurple)), sp(fmt.Sprint(code), fg(c)), sp(fmt.Sprintf(" %3dms ", lat), fg(lc)), sp(v.fill("/v2/$v/")+hexs(6), fg(cWhite)))}, rf(.02, .4)
+		return []Line{ln(sp(stamp()+" ", fg(cFaint)), sp(pad(pick([]string{"GET", "GET", "POST", "PUT", "PATCH"}), 6), fg(cPurple)), sp(fmt.Sprint(code), fg(c)), sp(fmt.Sprintf(" %3dms ", lat), fg(lc)), sp(v.fill("/v2/$v/")+hexs(6), fg(cWhite)))}, rf(.02, .4) * (1 - bad*.7)
 	}}
 }
 
-func newGitGraph() Widget {
+func newGitGraph(world *World) Widget {
 	p := &projects[rand.IntN(len(projects))]
 	cols := []Color{cRed, cGreen, cBlue, cYellow, cPurple, cCyan}
 	open := []int{0}
@@ -204,6 +222,13 @@ func newGitGraph() Widget {
 		}
 		v := newVocab(p, pick(p.Nouns))
 		l := row(at, "● ")
+		if e := world.Ev; e.at(EvMerge, 0) && chance(.7) {
+			j := pick(e.jobs)
+			if e.Phase < 2 {
+				return []Line{{S: append(l, sp("CONFLICT ", fg(cRed).bold()), sp(fmt.Sprintf("#%d %s", j.pr, j.file), fg(cWhite)))}}, rf(.2, .7)
+			}
+			return []Line{{S: append(l, sp(hexs(7)+" ", fg(cYellow)), sp(fmt.Sprintf("Merge #%d ", j.pr), fg(cGreen).bold()), sp(j.name, fg(cWhite)))}}, rf(.15, .6)
+		}
 		l = append(l, sp(hexs(7)+" ", fg(cYellow)))
 		if chance(.12) {
 			l = append(l, sp("("+v.fill(pick([]string{"HEAD → main", "origin/main", "release/$n.0", "feat/$w", "fix/$w"}))+") ", fg(cGreen).bold()))
@@ -258,6 +283,7 @@ type Htop struct {
 	procs []proc
 	t     float64
 	mem   float64
+	world *World
 }
 type proc struct {
 	pid      int
@@ -265,8 +291,8 @@ type proc struct {
 	cmd      string
 }
 
-func newHtop() Widget {
-	h := &Htop{mem: .6}
+func newHtop(world *World) Widget {
+	h := &Htop{mem: .6, world: world}
 	for range 32 {
 		h.cores = append(h.cores, rf(.2, .9))
 	}
@@ -283,10 +309,14 @@ func (h *Htop) Update(dt float64) {
 		return
 	}
 	h.t = .7
-	for i := range h.cores {
-		h.cores[i] = min(1, max(.03, h.cores[i]+rf(-.22, .23)))
+	push := h.world.Ev.bad(EvOutage) * .15
+	if push == 0 && h.world.Ev.at(EvOutage, 3) {
+		push = -.12
 	}
-	h.mem = min(.93, max(.4, h.mem+rf(-.02, .02)))
+	for i := range h.cores {
+		h.cores[i] = min(1, max(.03, h.cores[i]+rf(-.22, .23)+push))
+	}
+	h.mem = min(.93, max(.4, h.mem+rf(-.02, .02)+push*.2))
 	for i := range h.procs {
 		h.procs[i].cpu = min(799, max(0, h.procs[i].cpu*rf(.8, 1.25)+rf(-3, 4)))
 	}
@@ -615,8 +645,9 @@ func (s *Solid) Draw(v View) {
 // ---------------------------------------------------------------- kubernetes rollout
 
 type Pods struct {
-	rows []pod
-	t    float64
+	rows  []pod
+	t     float64
+	world *World
 }
 type pod struct {
 	name string
@@ -625,13 +656,13 @@ type pod struct {
 	re   int
 }
 
-var podSt = []string{"Pending", "ContainerCreating", "Running", "Running", "Terminating"}
+var podSt = []string{"Pending", "ContainerCreating", "Running", "Running", "Terminating", "CrashLoopBackOff", "Error"}
 
 func newPod() pod {
 	return pod{name: projects[rand.IntN(len(projects))].Name + "-" + hexs(8) + "-" + hexs(5), re: rand.IntN(20) / 17}
 }
-func newPods() Widget {
-	p := &Pods{}
+func newPods(world *World) Widget {
+	p := &Pods{world: world}
 	for range 40 {
 		x := newPod()
 		x.st, x.age = 2, rf(20, 90000)
@@ -649,6 +680,17 @@ func (p *Pods) Update(dt float64) {
 	}
 	p.t = rf(.15, .8)
 	i := rand.IntN(len(p.rows))
+	bad := p.world.Ev.bad(EvOutage)
+	if sick := slices.IndexFunc(p.rows, func(r pod) bool { return r.st > 4 }); sick >= 0 && bad < .5 {
+		i = sick // replace the crashed pods first
+		p.t *= .3
+	} else if chance(bad * .85) {
+		p.rows[i].st = pick([]int{5, 5, 6})
+		p.t *= .3
+		return
+	} else if p.world.Ev.at(EvRelease, 2) {
+		p.t *= .2 // everything restarts on the new version
+	}
 	if r := &p.rows[i]; r.st >= 4 {
 		*r = newPod()
 	} else {
@@ -662,8 +704,11 @@ func (p *Pods) Draw(v View) {
 		c, rd := cGreen, "1/1"
 		if r.st < 2 {
 			c, rd = cYellow, "0/1"
-		} else if r.st == 4 {
+		} else if r.st >= 4 {
 			c = cRed
+			if r.st > 4 {
+				rd = "0/1"
+			}
 		}
 		x := v.Text(0, i+1, pad(r.name, w), fg(cWhite))
 		x = v.Text(x+1, i+1, rd+"    ", fg(cDim))
@@ -709,16 +754,19 @@ func (f *Fuzz) Draw(v View) {
 	plot(v.Sub(0, 6, v.W, v.H-6), f.cov, 0, 1, hex(0x5fe0ff), hex(0x2a2f7a), true)
 }
 
-var widgetNew = []func() Widget{newBuildLog, newTestLog, newServerLog, newGitGraph, newHexDump, newHtop, newTrain, newEditor, newWafer, newSolid, newPods, newFuzz, newEditor}
+// alone wraps widgets that do not care what happens around them.
+func alone(f func() Widget) func(*World) Widget { return func(*World) Widget { return f() } }
+
+var widgetNew = []func(*World) Widget{newBuildLog, newTestLog, newServerLog, newGitGraph, alone(newHexDump), newHtop, alone(newTrain), alone(newEditor), alone(newWafer), alone(newSolid), newPods, alone(newFuzz), alone(newEditor)}
 
 // widgets returns n different panes.
-func widgets(n int) []Widget {
+func widgets(world *World, n int) []Widget {
 	var o []Widget
 	for i, k := range rand.Perm(len(widgetNew)) {
 		if i >= n {
 			break
 		}
-		w := widgetNew[k]()
+		w := widgetNew[k](world)
 		for range 60 {
 			w.Update(.25)
 		}

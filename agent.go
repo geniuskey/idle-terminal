@@ -79,6 +79,7 @@ type Stats struct {
 type World struct {
 	Lang  int // 0 Korean, 1 English
 	Stats Stats
+	Ev    *Event // the incident in progress, nil most of the time
 }
 
 func (w *World) say(p phrases) string { return pick(p[w.Lang]) }
@@ -113,6 +114,10 @@ type Agent struct {
 	Left    int     // tasks before the session ends
 	Worker  bool    // driven by an orchestrator: no shell, no session restarts
 	Skins   []int
+
+	ev      *Event // the event this agent works on
+	evPhase int
+	home    *Project // where it returns to afterwards
 }
 
 const (
@@ -410,7 +415,15 @@ func (a *Agent) Update(dt float64) {
 		return
 	}
 	if a.Cur == nil {
-		if len(a.Q) == 0 {
+		if a.ev != nil && a.ev != a.W.Ev {
+			a.leave()
+		}
+		if a.ev != nil && a.evPhase >= 0 && a.evPhase != a.ev.Phase {
+			a.Q = nil // events move on without waiting
+		}
+		if len(a.Q) == 0 && a.ev != nil {
+			a.duty()
+		} else if len(a.Q) == 0 {
 			if a.Left <= 0 && !a.Worker {
 				a.restart()
 				return

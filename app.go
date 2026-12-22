@@ -16,6 +16,8 @@ type App struct {
 
 	scene  Scene
 	left   float64 // seconds until the scene changes
+	evLeft float64 // seconds until something happens
+	evNext EvKind
 	toast  string
 	toastT float64
 	wipe   float64 // transition progress, 1 → 0
@@ -28,6 +30,7 @@ type App struct {
 func newApp(level, lang int, speed float64) *App {
 	a := &App{Level: level, Auto: level == 0, Speed: speed}
 	a.W.Lang = lang
+	a.evLeft, a.evNext = rf(90, 180), EvKind(rand.IntN(int(evKinds)))
 	if a.Auto {
 		a.Level = 1
 	}
@@ -42,8 +45,18 @@ func (a *App) newScene() {
 	if a.Auto {
 		a.left = rf(100, 190)
 	}
+	if a.W.Ev != nil { // an event outlives the scene it started in
+		a.scene.Rally()
+	}
 	a.old, a.wipe, a.hash = a.last, 1, rand.Uint32()|1
 	a.title = "idle-terminal · " + levelNames[1][a.Level-1]
+}
+
+// startEvent replaces the current event, if any, with one of the next kind.
+func (a *App) startEvent() {
+	a.W.Ev = newEvent(a.evNext, a.scene.Project())
+	a.evNext = (a.evNext + 1) % evKinds
+	a.scene.Rally()
 }
 
 func (a *App) say(s string) { a.toast, a.toastT = s, 2.5 }
@@ -68,8 +81,20 @@ func (a *App) Tick(dt float64) {
 	a.W.Stats.Uptime += dt
 	d := dt * a.Speed
 	for d > 0 { // keep simulation steps small at high speeds
+		if a.W.Ev != nil {
+			if a.W.Ev.Update(min(d, .2)); a.W.Ev.Over {
+				a.W.Ev, a.evLeft = nil, rf(180, 360)
+			}
+		}
 		a.scene.Update(min(d, .2))
 		d -= .2
+	}
+	if a.W.Ev != nil { // stay until it is over
+		return
+	}
+	if a.evLeft -= dt; a.evLeft < 0 {
+		a.startEvent()
+		return
 	}
 	if a.left -= dt; a.left < 0 {
 		if a.Auto {
@@ -88,7 +113,12 @@ func (a *App) Draw(b *Buf) {
 		v.Text(0, 0, "idle-terminal", fg(cDim))
 		return
 	}
-	a.scene.Draw(v)
+	if e := a.W.Ev; e != nil && v.H >= 8 {
+		a.scene.Draw(v.Sub(0, 1, v.W, v.H-1))
+		e.strip(v.Sub(0, 0, v.W, 1), &a.W)
+	} else {
+		a.scene.Draw(v)
+	}
 	if a.wipe > 0 && a.old != nil && a.old.W == b.W && a.old.H == b.H {
 		// dissolve: keep each old cell until its random threshold passes
 		for y := range b.H {
@@ -104,6 +134,10 @@ func (a *App) Draw(b *Buf) {
 				}
 			}
 		}
+	}
+	if a.W.Ev != nil {
+		a.W.Ev.ring(b)
+		a.W.Ev.launch(v)
 	}
 	if a.Help {
 		a.help(v)
@@ -125,6 +159,7 @@ func (a *App) help(v View) {
 		{"1", levelNames[a.W.Lang][0]}, {"2", levelNames[a.W.Lang][1]}, {"3", levelNames[a.W.Lang][2]}, {"4", levelNames[a.W.Lang][3]}, {"5", levelNames[a.W.Lang][4]},
 		{"a", a.W.tr("자동 투어 (전 단계 순환)", "auto tour through all levels")},
 		{"n", a.W.tr("다음 장면", "next scene")},
+		{"e", a.W.tr("돌발 이벤트 (누를 때마다 다른 사건)", "start an event, another kind each time")},
 		{"+ / -", a.W.tr(fmt.Sprintf("속도 (%.2gx)", a.Speed), fmt.Sprintf("speed (%.2gx)", a.Speed))},
 		{"space", a.W.tr("일시 정지", "pause")},
 		{"l", a.W.tr("한국어 / English", "English / 한국어")},
@@ -158,6 +193,8 @@ func (a *App) Key(k byte) bool {
 		} else {
 			a.newScene()
 		}
+	case 'e', 'E':
+		a.startEvent()
 	case '+', '=':
 		a.Speed = min(8, a.Speed*1.25)
 		a.say(fmt.Sprintf("%.2gx", a.Speed))
