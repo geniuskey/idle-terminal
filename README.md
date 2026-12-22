@@ -16,13 +16,19 @@ No Go, no runtime, no API key. macOS or Linux:
 curl -fsSL https://pages.euiyun.com/idle-terminal/install.sh | sh
 ```
 
+Or with Homebrew:
+
+```bash
+brew install geniuskey/tap/idle-terminal
+```
+
 Windows, in PowerShell:
 
 ```powershell
 irm https://pages.euiyun.com/idle-terminal/install.ps1 | iex
 ```
 
-The installers fetch the latest [release](https://github.com/geniuskey/idle-terminal/releases/latest), check its SHA-256 and copy one file to `~/.local/bin` or `%LOCALAPPDATA%\Programs\idle-terminal` (set `IDLE_INSTALL_DIR` to change it). Delete that file to uninstall. On Windows the folder is also added to your `PATH`.
+The two install scripts fetch the latest [release](https://github.com/geniuskey/idle-terminal/releases/latest), check its SHA-256 and copy one file to `~/.local/bin` or `%LOCALAPPDATA%\Programs\idle-terminal` (set `IDLE_INSTALL_DIR` to change it). Delete that file to uninstall. On Windows the folder is also added to your `PATH`.
 
 You can download a release by hand too. The files are not code-signed, so macOS or Windows may warn about a copy downloaded in a browser. With Go 1.26 or newer, `go install github.com/geniuskey/idle-terminal@latest` works as well.
 
@@ -58,7 +64,7 @@ go run web/build.go     # builds the website into dist/
 vhs docs/demo.tape      # records the GIF above, see the notes in the file
 ```
 
-Pushing a tag like `v0.1.0` builds the release, runs the installers on macOS, Linux and Windows, and publishes it.
+Pushing a tag like `v0.1.0` builds the release, runs the installers on macOS, Linux and Windows, and publishes it. The [Homebrew tap](https://github.com/geniuskey/homebrew-tap) picks it up within a day.
 
 The website runs the same Go code as WebAssembly. Its text lives in `web/i18n.json`; every push to `main` tests and deploys it.
 

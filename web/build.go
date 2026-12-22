@@ -95,6 +95,7 @@ func main() {
 			"Direct": [2]string{before, after},
 			"Cmds": [][2]string{
 				{"macOS / Linux", "curl -fsSL " + base + "install.sh | sh"},
+				{"Homebrew", "brew install geniuskey/tap/idle-terminal"},
 				{"Windows PowerShell", "irm " + base + "install.ps1 | iex"},
 			},
 			"V":    fmt.Sprintf("%x", sum.Sum(nil))[:10],

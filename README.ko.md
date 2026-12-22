@@ -16,13 +16,19 @@ Go도, 다른 런타임도, API 키도 필요 없습니다. macOS, Linux:
 curl -fsSL https://pages.euiyun.com/idle-terminal/install.sh | sh
 ```
 
+Homebrew로도 됩니다:
+
+```bash
+brew install geniuskey/tap/idle-terminal
+```
+
 Windows PowerShell:
 
 ```powershell
 irm https://pages.euiyun.com/idle-terminal/install.ps1 | iex
 ```
 
-최신 [릴리스](https://github.com/geniuskey/idle-terminal/releases/latest)를 받아 SHA-256을 확인한 뒤 파일 하나를 `~/.local/bin` 또는 `%LOCALAPPDATA%\Programs\idle-terminal`에 넣습니다. 위치는 `IDLE_INSTALL_DIR`로 바꿀 수 있고, 지울 때는 그 파일만 삭제하면 됩니다. Windows에서는 그 폴더를 `PATH`에도 추가합니다.
+설치 스크립트는 최신 [릴리스](https://github.com/geniuskey/idle-terminal/releases/latest)를 받아 SHA-256을 확인한 뒤 파일 하나를 `~/.local/bin` 또는 `%LOCALAPPDATA%\Programs\idle-terminal`에 넣습니다. 위치는 `IDLE_INSTALL_DIR`로 바꿀 수 있고, 지울 때는 그 파일만 삭제하면 됩니다. Windows에서는 그 폴더를 `PATH`에도 추가합니다.
 
 릴리스에서 직접 받아도 됩니다. 코드 서명이 없어서, 브라우저로 받은 파일은 macOS나 Windows가 경고를 띄울 수 있습니다. Go 1.26 이상이 있다면 `go install github.com/geniuskey/idle-terminal@latest`도 됩니다.
 
