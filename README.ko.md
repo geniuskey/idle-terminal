@@ -6,6 +6,8 @@
 
 모든 화면은 로컬에서 절차적으로 생성한 **연출**입니다. LLM API 호출, 네트워크 접속, 파일 읽기·쓰기가 없습니다.
 
+![프로덕션 장애가 감지되고 복구되기까지, 에이전트 13명의 대응을 6배속으로 담은 화면](docs/demo.gif)
+
 ## 설치
 
 Go도, 다른 런타임도, API 키도 필요 없습니다. macOS, Linux:
@@ -83,6 +85,8 @@ idle-terminal -awake     # 화면이 꺼지지 않게 (macOS)
 `go test .`는 단계별로 사흘치 가상 시간을 돌려 크래시와 메모리 증가를 검사합니다 (약 20초).
 
 `v0.1.0` 같은 태그를 푸시하면 릴리스 파일을 만들고, macOS, Linux, Windows에서 설치 스크립트를 실행해 본 뒤 공개합니다. 로컬에서는 `./package.sh out`으로 만듭니다.
+
+위의 GIF는 `docs/demo.tape`를 [vhs](https://github.com/charmbracelet/vhs)로 녹화한 것입니다.
 
 ## 라이선스
 

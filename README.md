@@ -4,7 +4,7 @@
 
 Look busy at inhuman scale. A terminal full of AI agents that plan, code, test and merge software that does not exist, for as long as you leave it on.
 
-![idle-terminal](web/static/og.png)
+![A production outage plays out across 13 agents, from alarm to recovery, at 6x speed](docs/demo.gif)
 
 Everything on screen is **simulated** locally. It calls no LLM, opens no network connection and touches no files.
 
@@ -55,6 +55,7 @@ Options: `-level 0-5` `-lang auto|ko|en` `-speed 0.2-8` `-fps 2-60` `-color auto
 go test .               # includes 3 simulated days per mode, about 20 s
 go run web/build.go     # builds the website into dist/
 ./package.sh out        # builds the release files into out/
+vhs docs/demo.tape      # records the GIF above, see the notes in the file
 ```
 
 Pushing a tag like `v0.1.0` builds the release, runs the installers on macOS, Linux and Windows, and publishes it.
