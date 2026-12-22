@@ -6,8 +6,27 @@
 
 모든 화면은 로컬에서 절차적으로 생성한 **연출**입니다. LLM API 호출, 네트워크 접속, 파일 읽기·쓰기가 없습니다.
 
+## 설치
+
+Go도, 다른 런타임도, API 키도 필요 없습니다. macOS, Linux:
+
 ```bash
-go install github.com/geniuskey/idle-terminal@latest   # 또는 저장소에서 go build
+curl -fsSL https://pages.euiyun.com/idle-terminal/install.sh | sh
+```
+
+Windows PowerShell:
+
+```powershell
+irm https://pages.euiyun.com/idle-terminal/install.ps1 | iex
+```
+
+최신 [릴리스](https://github.com/geniuskey/idle-terminal/releases/latest)를 받아 SHA-256을 확인한 뒤 파일 하나를 `~/.local/bin` 또는 `%LOCALAPPDATA%\Programs\idle-terminal`에 넣습니다. 위치는 `IDLE_INSTALL_DIR`로 바꿀 수 있고, 지울 때는 그 파일만 삭제하면 됩니다. Windows에서는 그 폴더를 `PATH`에도 추가합니다.
+
+릴리스에서 직접 받아도 됩니다. 코드 서명이 없어서, 브라우저로 받은 파일은 macOS나 Windows가 경고를 띄울 수 있습니다. Go 1.26 이상이 있다면 `go install github.com/geniuskey/idle-terminal@latest`도 됩니다.
+
+## 실행
+
+```bash
 idle-terminal            # 전 단계를 도는 자동 투어
 idle-terminal -level 5   # 바로 특이점으로
 idle-terminal -awake     # 화면이 꺼지지 않게 (macOS)
@@ -49,3 +68,5 @@ idle-terminal -awake     # 화면이 꺼지지 않게 (macOS)
 프로젝트를 추가하려면 `content.go`의 `projects`에 한 줄을 넣으면 됩니다.
 
 `go test .`는 단계별로 사흘치 가상 시간을 돌려 크래시와 메모리 증가를 검사합니다 (약 20초).
+
+`v0.1.0` 같은 태그를 푸시하면 릴리스 파일을 만들고, macOS, Linux, Windows에서 설치 스크립트를 실행해 본 뒤 공개합니다. 로컬에서는 `./package.sh out`으로 만듭니다.

@@ -78,8 +78,10 @@
     <div>
       <h2>{{.L.InstH}}</h2>
       <p>{{.L.InstP}}</p>
-      <div class="cmd"><pre><code>go install {{.Module}}@latest
-idle-terminal</code></pre><button data-copy="go install {{.Module}}@latest" data-done="{{.L.Copied}}">{{.L.Copy}}</button></div>
+      {{range .Cmds}}<h3>{{index . 0}}</h3>
+      <div class="cmd"><pre><code>{{index . 1}}</code></pre><button data-copy="{{index . 1}}" data-done="{{$.L.Copied}}" aria-label="{{$.L.Copy}}: {{index . 0}}">{{$.L.Copy}}</button></div>
+      {{end}}<p>{{index .Direct 0}}<a href="{{.Repo}}/releases/latest">GitHub Releases</a>{{index .Direct 1}} {{.L.Unsigned}}</p>
+      <p>{{.L.WithGo}} <code>go install {{.Module}}@latest</code></p>
     </div>
     <div>
       <h2>{{.L.KeysH}}</h2>

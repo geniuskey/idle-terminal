@@ -66,8 +66,10 @@ canvas{position:absolute;left:0;top:0;display:block}
 .install{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:56px clamp(32px,6vw,96px);padding-top:0}
 .install h2{font-size:clamp(28px,3.2vw,50px);margin-bottom:18px}
 .install>div>p{max-width:32em}
-.cmd{background:var(--screen);color:#e6e8ee;margin-top:24px;display:flex;align-items:stretch}
-.cmd pre{margin:0;padding:18px;overflow-x:auto;flex:1;min-width:0;font:500 15px/1.7 var(--mono)}.cmd code{font:inherit}
+.cmd{background:var(--screen);color:#e6e8ee;display:flex;align-items:stretch}
+.cmd pre{margin:0;padding:18px;white-space:pre-wrap;overflow-wrap:anywhere;flex:1;min-width:0;font:500 15px/1.7 var(--mono)}.cmd code{font:inherit}
+.install h3{font:700 16px var(--mono);margin:26px 0 8px}
+.install .cmd~p{margin-top:20px}.install p code{font:500 15px var(--mono);overflow-wrap:anywhere}
 .cmd button{padding:0 18px;background:#2b303d;font-weight:700}.cmd button:hover{background:#fff;color:var(--ink)}
 .keys>div{display:flex;gap:18px;align-items:center;padding:7px 0}.keys dt{min-width:190px;display:flex;gap:5px}
 .keys+p{margin-top:16px}

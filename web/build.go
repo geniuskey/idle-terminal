@@ -27,6 +27,7 @@ type Lang struct {
 	Pause, Play, Resize, LevelsLabel, Loading, Failed, Climb                 string
 	Levels, Facts                                                            [][2]string
 	FactsH, InstH, InstP, Copy, Copied, KeysH, KeysNote, Note, Source, Also  string
+	Direct, Unsigned, WithGo                                                 string
 	Keys                                                                     []string
 }
 
@@ -50,7 +51,7 @@ func main() {
 	d.DisallowUnknownFields()
 	must(0, d.Decode(&all))
 	for _, l := range all {
-		if len(l.Levels) != 5 || len(l.Facts) != 4 || len(l.Keys) != 7 || l.Failed == "" || l.Also == "" {
+		if len(l.Levels) != 5 || len(l.Facts) != 4 || len(l.Keys) != 7 || l.Failed == "" || l.Also == "" || strings.Count(l.Direct, "{}") != 1 || l.Unsigned == "" || l.WithGo == "" {
 			log.Fatalf("i18n: %s is incomplete", l.Code)
 		}
 	}
@@ -87,9 +88,15 @@ func main() {
 		if l.Path != "" {
 			root = "../"
 		}
+		before, after, _ := strings.Cut(l.Direct, "{}")
 		var b bytes.Buffer
 		must(0, t.Execute(&b, map[string]any{
 			"L": l, "All": all, "Base": base, "Root": root, "Module": module, "Repo": "https://" + module,
+			"Direct": [2]string{before, after},
+			"Cmds": [][2]string{
+				{"macOS / Linux", "curl -fsSL " + base + "install.sh | sh"},
+				{"Windows PowerShell", "irm " + base + "install.ps1 | iex"},
+			},
 			"V":    fmt.Sprintf("%x", sum.Sum(nil))[:10],
 			"Keys": [][]string{{"1", "2", "3", "4", "5"}, {"a"}, {"n"}, {"+", "-"}, {"space"}, {"l"}, {"q"}},
 			"LD": map[string]any{

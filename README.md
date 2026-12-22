@@ -8,9 +8,27 @@ Look busy at inhuman scale. A terminal full of AI agents that plan, code, test a
 
 Everything on screen is **simulated** locally. It calls no LLM, opens no network connection and touches no files.
 
-```bash
-go install github.com/geniuskey/idle-terminal@latest
+## Install
 
+No Go, no runtime, no API key. macOS or Linux:
+
+```bash
+curl -fsSL https://pages.euiyun.com/idle-terminal/install.sh | sh
+```
+
+Windows, in PowerShell:
+
+```powershell
+irm https://pages.euiyun.com/idle-terminal/install.ps1 | iex
+```
+
+The installers fetch the latest [release](https://github.com/geniuskey/idle-terminal/releases/latest), check its SHA-256 and copy one file to `~/.local/bin` or `%LOCALAPPDATA%\Programs\idle-terminal` (set `IDLE_INSTALL_DIR` to change it). Delete that file to uninstall. On Windows the folder is also added to your `PATH`.
+
+You can download a release by hand too. The files are not code-signed, so macOS or Windows may warn about a copy downloaded in a browser. With Go 1.26 or newer, `go install github.com/geniuskey/idle-terminal@latest` works as well.
+
+## Use
+
+```bash
 idle-terminal            # tours every level
 idle-terminal -lang en   # prompts and replies in English (default: Korean)
 idle-terminal -level 5   # straight to the singularity
@@ -34,7 +52,10 @@ Options: `-level 0-5` `-lang ko|en` `-speed 0.2-8` `-fps 2-60` `-color auto|true
 ```bash
 go test .               # includes 3 simulated days per mode, about 20 s
 go run web/build.go     # builds the website into dist/
+./package.sh out        # builds the release files into out/
 ```
+
+Pushing a tag like `v0.1.0` builds the release, runs the installers on macOS, Linux and Windows, and publishes it.
 
 The website runs the same Go code as WebAssembly. Its text lives in `web/i18n.json`; every push to `main` tests and deploys it.
 
