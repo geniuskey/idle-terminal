@@ -30,7 +30,7 @@ You can download a release by hand too. The files are not code-signed, so macOS 
 
 ```bash
 idle-terminal            # tours every level
-idle-terminal -lang en   # prompts and replies in English (default: Korean)
+idle-terminal -lang en   # prompts and replies in English (default: Korean on Korean systems, else English)
 idle-terminal -level 5   # straight to the singularity
 idle-terminal -awake     # keep the display on (macOS)
 ```
@@ -47,7 +47,7 @@ Every few minutes something happens to the whole screen for about a minute: a pr
 
 `a` auto tour · `n` next scene · `e` event · `+`/`-` speed · `space` pause · `l` language · `?` help · `q` quit
 
-Options: `-level 0-5` `-lang ko|en` `-speed 0.2-8` `-fps 2-60` `-color auto|true|256` `-awake` `-snapshot 160x45`
+Options: `-level 0-5` `-lang auto|ko|en` `-speed 0.2-8` `-fps 2-60` `-color auto|true|256` `-awake` `-snapshot 160x45` `-version`
 
 ## Development
 
@@ -61,4 +61,6 @@ Pushing a tag like `v0.1.0` builds the release, runs the installers on macOS, Li
 
 The website runs the same Go code as WebAssembly. Its text lives in `web/i18n.json`; every push to `main` tests and deploys it.
 
-A fan project, not affiliated with Anthropic, OpenAI, Google, OpenCode or Herdr.
+## License
+
+[MIT](LICENSE). A fan project, not affiliated with Anthropic, OpenAI, Google, OpenCode or Herdr.

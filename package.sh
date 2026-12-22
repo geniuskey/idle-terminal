@@ -10,9 +10,9 @@ build() {
   [ "$os" = windows ] && bin=idle-terminal.exe
   d=$(mktemp -d)
   CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "$d/$bin" .
-  cp THIRD-PARTY-LICENSES.txt "$d"
+  cp LICENSE THIRD-PARTY-LICENSES.txt "$d"
   if [ "$os" = windows ]; then (cd "$d" && zip -q "$out/$name.zip" ./*)
-  else tar -C "$d" -czf "$out/$name.tar.gz" "$bin" THIRD-PARTY-LICENSES.txt; fi
+  else tar -C "$d" -czf "$out/$name.tar.gz" "$bin" LICENSE THIRD-PARTY-LICENSES.txt; fi
   rm -rf "$d"
 }
 

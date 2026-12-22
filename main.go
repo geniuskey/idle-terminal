@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"runtime"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"syscall"
@@ -28,15 +29,51 @@ func trueColor(mode string) bool {
 	return ct == "truecolor" || ct == "24bit" || os.Getenv("WT_SESSION") != "" || runtime.GOOS == "windows"
 }
 
+// version is the release tag, or what Go derives from git for other builds.
+func version() string {
+	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" {
+		return bi.Main.Version
+	}
+	return "(devel)"
+}
+
+// pickLang is ko on Korean systems and en everywhere else. The usual locale variables
+// win over sys, the language of the operating system, unless they name no language.
+func pickLang(env func(string) string, sys func() string) string {
+	l := ""
+	for _, k := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if l = env(k); l != "" {
+			break
+		}
+	}
+	l, _, _ = strings.Cut(l, ".")
+	if l == "" || l == "C" || l == "POSIX" {
+		l = sys()
+	}
+	l = strings.ReplaceAll(strings.ToLower(l), "-", "_")
+	if l == "ko" || strings.HasPrefix(l, "ko_") {
+		return "ko"
+	}
+	return "en"
+}
+
 func main() {
 	level := flag.Int("level", 0, "1-5 stays on one level; 0 tours through all of them")
-	lang := flag.String("lang", "ko", "language of prompts and replies: ko or en")
+	lang := flag.String("lang", "auto", "language of prompts and replies: ko, en or auto (the system language)")
 	speed := flag.Float64("speed", 1, "simulation speed, 0.2-8")
 	fps := flag.Int("fps", 20, "frames per second, 2-60")
 	color := flag.String("color", "auto", "auto, true or 256")
 	awake := flag.Bool("awake", false, "keep the display from sleeping (macOS, uses caffeinate)")
 	snap := flag.String("snapshot", "", "print one frame as WIDTHxHEIGHT and exit")
+	ver := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
+	if *ver {
+		fmt.Println("idle-terminal", version())
+		return
+	}
+	if *lang == "auto" {
+		*lang = pickLang(os.Getenv, sysLang)
+	}
 	if *level < 0 || *level > 5 || (*lang != "ko" && *lang != "en") || (*color != "auto" && *color != "true" && *color != "256") {
 		fmt.Fprintln(os.Stderr, "idle-terminal: invalid -level, -lang or -color")
 		flag.Usage()

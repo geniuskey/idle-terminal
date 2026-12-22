@@ -53,6 +53,7 @@ jobs:
           python3 -m http.server 8795 --bind 127.0.0.1 --directory out & sleep 3
           sh < web/static/install.sh
           ~/.local/bin/idle-terminal -snapshot 120x30
+          [ "$(~/.local/bin/idle-terminal -version)" = "idle-terminal $GITHUB_REF_NAME" ]
       - name: Install and run (Windows PowerShell 5.1)
         if: runner.os == 'Windows'
         shell: powershell
@@ -64,6 +65,7 @@ jobs:
           Stop-Process $server
           idle-terminal -snapshot 120x30
           if ($LASTEXITCODE) { throw "snapshot failed" }
+          if ((idle-terminal -version) -ne "idle-terminal $env:GITHUB_REF_NAME") { throw 'wrong version' }
           if ([Environment]::GetEnvironmentVariable('Path', 'User') -notlike '*\Programs\idle-terminal*') { throw 'not on PATH' }
           # In a console window of its own it must keep running.
           $app = Start-Process idle-terminal '-lang en' -PassThru

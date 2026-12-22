@@ -17,3 +17,11 @@ func enableVT() {
 	}
 	_ = windows.SetConsoleOutputCP(65001)
 }
+
+// sysLang returns the display language of Windows, such as ko-KR.
+func sysLang() string {
+	if l, err := windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME); err == nil && len(l) > 0 {
+		return l[0]
+	}
+	return ""
+}

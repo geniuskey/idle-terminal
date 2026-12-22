@@ -58,7 +58,9 @@ idle-terminal -awake     # 화면이 꺼지지 않게 (macOS)
 
 ## 옵션
 
-`-level 0-5` · `-lang ko|en` · `-speed 0.2-8` · `-fps 2-60` · `-color auto|true|256` · `-awake` · `-snapshot 160x45`
+`-level 0-5` · `-lang auto|ko|en` · `-speed 0.2-8` · `-fps 2-60` · `-color auto|true|256` · `-awake` · `-snapshot 160x45` · `-version`
+
+언어는 시스템이 한국어면 한국어, 아니면 영어로 시작합니다. `-lang`이나 `l` 키로 바꿀 수 있습니다.
 
 창 크기를 바꾸면 대화 내용이 다시 줄바꿈되고, 좁아지면 패널 수가 줄어듭니다. 160x45 이상을 권장합니다.
 
@@ -81,3 +83,7 @@ idle-terminal -awake     # 화면이 꺼지지 않게 (macOS)
 `go test .`는 단계별로 사흘치 가상 시간을 돌려 크래시와 메모리 증가를 검사합니다 (약 20초).
 
 `v0.1.0` 같은 태그를 푸시하면 릴리스 파일을 만들고, macOS, Linux, Windows에서 설치 스크립트를 실행해 본 뒤 공개합니다. 로컬에서는 `./package.sh out`으로 만듭니다.
+
+## 라이선스
+
+[MIT](LICENSE)

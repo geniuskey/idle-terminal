@@ -279,3 +279,24 @@ func TestWrapFits(t *testing.T) {
 		}
 	}
 }
+
+func TestPickLang(t *testing.T) {
+	for _, c := range []struct{ all, msg, lang, sys, want string }{
+		{"", "", "ko_KR.UTF-8", "", "ko"},
+		{"", "", "ko", "", "ko"},
+		{"", "", "en_US.UTF-8", "ko-KR", "en"},
+		{"C", "", "ko_KR.UTF-8", "", "en"},
+		{"", "", "C.UTF-8", "ko-KR", "ko"},
+		{"", "", "POSIX", "en-KR", "en"},
+		{"", "ko_KR", "en_US.UTF-8", "", "ko"},
+		{"", "", "", "ko-KR", "ko"},
+		{"", "", "", "de-DE", "en"},
+		{"", "", "kok_IN", "", "en"}, // Konkani
+		{"", "", "", "", "en"},
+	} {
+		env := map[string]string{"LC_ALL": c.all, "LC_MESSAGES": c.msg, "LANG": c.lang}
+		if got := pickLang(func(k string) string { return env[k] }, func() string { return c.sys }); got != c.want {
+			t.Errorf("%+v: got %s", c, got)
+		}
+	}
+}
