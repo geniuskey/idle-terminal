@@ -45,3 +45,29 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Runs the commands shown on the site, exactly as people will.
+  installers:
+    needs: deploy
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, shell: bash }
+          - { os: macos-latest, shell: bash }
+          - { os: windows-latest, shell: powershell }
+          - { os: windows-latest, shell: pwsh }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - if: runner.os != 'Windows'
+        run: |
+          curl -fsSL https://pages.euiyun.com/idle-terminal/install.sh | sh
+          ~/.local/bin/idle-terminal -snapshot 120x30
+      - if: matrix.shell == 'powershell'
+        shell: powershell
+        run: &windows |
+          irm https://pages.euiyun.com/idle-terminal/install.ps1 | iex
+          idle-terminal -snapshot 120x30
+      - if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: *windows
